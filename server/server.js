@@ -6,6 +6,7 @@ const multer = require("multer");
 const path = require("path");
 
 const app = express();
+const router = express.Router();
 
 // Middleware
 app.use(cors());
@@ -23,10 +24,15 @@ mongoose
 
 // Define Schema & Model
 const jobApplicationSchema = new mongoose.Schema({
-  name: String,
-  email: { type: String, required: true, unique: true }, // Prevent duplicate emails
-  resume: String, // Stores file path
+  name: { type: String, required: true },
+  email: { type: String, required: true, unique: true },
+  resume: String,
+  resumeUrl: String,
   coverLetter: String,
+  jobTitle: String,
+  jobTag: String,
+  jobLocation: String,
+  sourceWebsite: String,
   appliedAt: { type: Date, default: Date.now },
 });
 
@@ -45,6 +51,7 @@ const storage = multer.diskStorage({
 // const upload = multer({ storage });
 const upload = multer({
   storage,
+  limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     if (file.mimetype !== "application/pdf") {
       return cb(new Error("Only PDF files are allowed"), false);
@@ -53,10 +60,31 @@ const upload = multer({
   },
 });
 
+const handleResumeUpload = (req, res, next) => {
+  upload.single("resume")(req, res, (error) => {
+    if (error) {
+      return res.status(400).json({ error: error.message });
+    }
+    next();
+  });
+};
+
+const getResumeUrl = (resumePath) =>
+  `/${resumePath.replace(/\\/g, "/").replace(/^\/+/, "")}`;
+
 // API Route to Handle Form Submission
-app.post("/apply", upload.single("resume"), async (req, res) => {
+const submitApplication = async (req, res) => {
   try {
-    const { name, email, coverLetter } = req.body;
+    const {
+      name,
+      email,
+      appliedAt,
+      coverLetter,
+      jobTitle,
+      jobTag,
+      jobLocation,
+      sourceWebsite,
+    } = req.body;
 
     if (!name || !email || !req.file) {
       return res.status(400).json({ error: "All fields are required!" });
@@ -73,8 +101,13 @@ app.post("/apply", upload.single("resume"), async (req, res) => {
     const newApplication = new JobApplication({
       name,
       email,
+      appliedAt: appliedAt || Date.now(),
       resume: req.file.path, // Store file path
       coverLetter,
+      jobTitle,
+      jobTag,
+      jobLocation,
+      sourceWebsite,
     });
 
     await newApplication.save();
@@ -83,10 +116,17 @@ app.post("/apply", upload.single("resume"), async (req, res) => {
     console.error("Error submitting application:", error);
     res.status(500).json({ error: "Server error, please try again later." });
   }
-});
+};
+
+app.post("/apply", handleResumeUpload, submitApplication);
+router.post(
+  "/applications/apply",
+  handleResumeUpload,
+  submitApplication,
+);
 
 // API Route to Check if Email Already Exists
-app.get("/check-email", async (req, res) => {
+const checkApplicationEmail = async (req, res) => {
   try {
     const { email } = req.query;
 
@@ -105,40 +145,44 @@ app.get("/check-email", async (req, res) => {
     console.error("Error checking email:", error);
     res.status(500).json({ error: "Server error, please try again later." });
   }
-});
+};
 
-// Start Server
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+app.get("/check-email", checkApplicationEmail);
+router.get("/applications/check-email", checkApplicationEmail);
 
 // **************************************************************************************************************************************************************************
 
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const Admin = require("./models/Admin");
-// const JobApplication = require("./models/JobApplication");
-
-const router = express.Router();
 
 // Secret key for JWT
 const SECRET_KEY = process.env.JWT_SECRET || "your-secret-key";
 
 // Admin Login Route
 router.post("/admin/login", async (req, res) => {
-  const { username, password } = req.body;
+  const { username, email, password } = req.body;
   try {
-    const admin = await Admin.findOne({ username });
-    if (!admin) return res.status(401).json({ error: "Invalid credentials" });
+    const admin = await Admin.findOne({ username: username || email });
+    if (!admin) {
+      return res
+        .status(401)
+        .json({ success: false, message: "Invalid credentials" });
+    }
 
     const isMatch = await bcrypt.compare(password, admin.password);
-    if (!isMatch) return res.status(401).json({ error: "Invalid credentials" });
+    if (!isMatch) {
+      return res
+        .status(401)
+        .json({ success: false, message: "Invalid credentials" });
+    }
 
     const token = jwt.sign({ adminId: admin._id }, SECRET_KEY, {
       expiresIn: "1h",
     });
-    res.json({ token });
+    res.json({ success: true, token });
   } catch (error) {
-    res.status(500).json({ error: "Server error" });
+    res.status(500).json({ success: false, message: "Server error" });
   }
 });
 
@@ -160,10 +204,100 @@ const verifyAdmin = (req, res, next) => {
 router.get("/admin/applications", verifyAdmin, async (req, res) => {
   try {
     const applications = await JobApplication.find();
-    res.json(applications);
+    res.json(
+      applications.map((application) => {
+        const candidate = application.toObject();
+        candidate.resumeUrl =
+          candidate.resumeUrl ||
+          (candidate.resume ? getResumeUrl(candidate.resume) : "");
+        return candidate;
+      }),
+    );
   } catch (error) {
     res.status(500).json({ error: "Server error" });
   }
 });
+
+router.post(
+  "/admin/applications",
+  verifyAdmin,
+  handleResumeUpload,
+  async (req, res) => {
+    try {
+      const {
+        name,
+        email,
+        appliedAt,
+        coverLetter,
+        jobTitle,
+        jobTag,
+        jobLocation,
+        sourceWebsite,
+      } = req.body;
+
+      if (
+        !name?.trim() ||
+        !email?.trim() ||
+        !req.file ||
+        !jobTitle?.trim() ||
+        !jobTag?.trim() ||
+        !jobLocation?.trim() ||
+        !sourceWebsite?.trim()
+      ) {
+        return res
+          .status(400)
+          .json({ error: "All candidate details and a PDF CV are required." });
+      }
+
+      const candidate = await JobApplication.create({
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        appliedAt: appliedAt || Date.now(),
+        resume: req.file.path,
+        resumeUrl: getResumeUrl(req.file.path),
+        coverLetter: coverLetter?.trim() || "",
+        jobTitle: jobTitle.trim(),
+        jobTag: jobTag.trim(),
+        jobLocation: jobLocation.trim(),
+        sourceWebsite: sourceWebsite.trim(),
+      });
+
+      res.status(201).json(candidate);
+    } catch (error) {
+      if (error.code === 11000) {
+        return res
+          .status(409)
+          .json({ error: "A candidate with this email already exists." });
+      }
+      if (error.name === "ValidationError" || error.name === "CastError") {
+        return res.status(400).json({ error: "Candidate details are invalid." });
+      }
+      console.error("Error creating candidate:", error);
+      res.status(500).json({ error: "Server error" });
+    }
+  },
+);
+
+router.delete("/admin/applications/:id", verifyAdmin, async (req, res) => {
+  try {
+    const application = await JobApplication.findByIdAndDelete(req.params.id);
+    if (!application) {
+      return res.status(404).json({ error: "Candidate not found." });
+    }
+    res.json({ message: "Candidate deleted successfully." });
+  } catch (error) {
+    if (error.name === "CastError") {
+      return res.status(400).json({ error: "Candidate ID is invalid." });
+    }
+    console.error("Error deleting candidate:", error);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+app.use("/api", router);
+
+// Start Server
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 
 module.exports = router;

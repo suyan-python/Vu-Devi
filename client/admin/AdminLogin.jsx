@@ -90,11 +90,11 @@ export default function AdminLogin() {
               <div className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-[#101e2b] bg-red-400 shadow-[0_0_12px_rgba(52,211,153,0.8)]" />
             </div>
 
-            <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.35em] text-red-400">
+            <p className="header mb-2 text-[9px] font-bold uppercase tracking-[0.35em] text-red-400">
               Vu Devi Services
             </p>
 
-            <h1 className="text-2xl font-bold tracking-tight text-white md:text-3xl">
+            <h1 className="header text-2xl font-bold tracking-tight text-white md:text-3xl">
               Admin <span className="text-red-400">Portal</span>
             </h1>
 
@@ -201,33 +201,6 @@ export default function AdminLogin() {
               </span>
             </button>
           </form>
-
-          {/* Footer */}
-          <div className="border-t border-white/[0.07] bg-[#140b10]/80 px-8 py-5">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <ShieldCheck size={15} className="text-red-400" />
-
-                <span className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">
-                  Secure Administrative Access
-                </span>
-              </div>
-
-              <span className="rounded border border-red-400/20 bg-red-500/10 px-2 py-1 text-[8px] font-bold tracking-wider text-red-400">
-                PROTECTED
-              </span>
-            </div>
-
-            <p className="mt-3 text-center text-[9px] tracking-wide text-slate-600">
-              © {new Date().getFullYear()} Vu Devi Services Pvt. Ltd.
-            </p>
-          </div>
-        </div>
-
-        {/* Bottom System Information */}
-        <div className="mt-6 flex items-center justify-center gap-2 text-[9px] font-medium uppercase tracking-[0.2em] text-slate-600">
-          <Lock size={11} />
-          Authorized Personnel Only
         </div>
       </motion.div>
     </div>
