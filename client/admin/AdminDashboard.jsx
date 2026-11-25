@@ -166,12 +166,17 @@ export default function AdminDashboard() {
         });
 
         if (!refreshRes.ok) {
-          throw new Error("Candidate saved, but the candidate list could not be refreshed.");
+          throw new Error(
+            "Candidate saved, but the candidate list could not be refreshed.",
+          );
         }
 
         setApplications(await refreshRes.json());
       } catch (refreshError) {
-        console.error("Candidate saved, but the list refresh failed:", refreshError);
+        console.error(
+          "Candidate saved, but the list refresh failed:",
+          refreshError,
+        );
         window.alert(
           "Candidate saved, but the list could not be refreshed. Please reload the dashboard.",
         );
@@ -253,7 +258,7 @@ export default function AdminDashboard() {
                 </h1>
               </div>
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mt-0.5">
-                Admin Portal v2.2
+                Admin Portal v3.0
               </p>
             </div>
           </div>
@@ -641,7 +646,10 @@ export default function AdminDashboard() {
                     />
                   </label>
                   {candidateError && (
-                    <p className="md:col-span-2 text-sm text-red-700" role="alert">
+                    <p
+                      className="md:col-span-2 text-sm text-red-700"
+                      role="alert"
+                    >
                       {candidateError}
                     </p>
                   )}
