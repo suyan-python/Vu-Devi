@@ -11,11 +11,11 @@ function Contact() {
         <script type="application/ld+json">
           {JSON.stringify({
             "@context": "https://schema.org",
-            "@type": "LocalBusiness",
+            "@type": "OutSourcingBusiness",
             name: "Vu Devi Services Pvt. Ltd.",
             url: "https://vudeviservices.com.np",
             email: "info@vudeviservices.com.np",
-            telephone: "+9779817576110",
+            telephone: "+9779712039804",
             address: {
               "@type": "PostalAddress",
               streetAddress: "Balkumari",
@@ -102,10 +102,10 @@ function Contact() {
                         <span className="text-slate-300">/</span>
 
                         <a
-                          href="tel:+9779817576110"
+                          href="tel:+9779712039804"
                           className="text-xs md:text-base font-semibold text-slate-800 hover:text-[#133a41] transition-colors"
                         >
-                          9817576110
+                          9712039804
                         </a>
                       </div>
 
